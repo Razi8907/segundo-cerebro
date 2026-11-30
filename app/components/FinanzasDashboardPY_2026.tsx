@@ -2,7 +2,7 @@
 
 // ═══════════════════════════════════════════════════════════════════
 // FINANZAS PARAGUAY 2026 — Dropi E.A.S. (cifras en guaraníes)
-// Fuente: Informe Financiero Mensual (estado de resultados por mes).
+// Fuente: Informe Financiero Mensual (estado de resultados por mes). Último: cierre al 31/10/2026.
 // Para cargar un mes nuevo: agregar su fila en MESES (y sacar PRELIM si
 // era el preliminar). Todo lo demás (trimestres, totales) se calcula solo.
 // ═══════════════════════════════════════════════════════════════════
@@ -40,56 +40,60 @@ const C = {
 // ─── DATOS ────────────────────────────────────────────────────────
 // ing = 4 Ingresos operativos · cos = 5 Costos operativos · otr = 8 Otros ingresos
 // gv = 10 Gastos de ventas · ga = 11 Gastos de administración · com = 11.16 Comisiones bancarias
-// alqEERR = 11.05 Alquileres registrados · alq = alquiler del mes (contrato)
-// ful = fulfillment: ord entregadas, mo mano de obra, alqB alquiler bodega,
-//       ser servicios y otros, mat materiales, inv inversiones en bodega (una sola vez)
+// alqEERR = 11.05 Alquileres registrados · alq = alquiler del mes (cuenta 11.05, lo pagado)
+// fx = diferencia de cambio (8.05 − 13.04) · dep = depreciaciones (15.01): van debajo del EBITDA
+// ful = fulfillment: ord guías entregadas, mo sueldos + IPS patronal, alqB alquiler bodega (80%),
+//       ser servicios de la bodega (80%) + caja chica, mat insumos y servicios con factura,
+//       inv fuera del costo (inversiones, extraordinarios y deuda 2025 con Rocket)
 // sas / llc = transferencias a Dropi S.A.S. / Dropi LLC (USD)
-type MesKeyPY = "Ene" | "Feb" | "Mar" | "Abr" | "May" | "Jun" | "Jul" | "Ago" | "Sep";
+type MesKeyPY = "Ene" | "Feb" | "Mar" | "Abr" | "May" | "Jun" | "Jul" | "Ago" | "Sep" | "Oct" | "Nov" | "Dic";
 interface Ful { ord: number | null; mo: number; alqB: number; ser: number; mat: number; inv?: number }
-interface MesRaw { m: MesKeyPY; ing: number; cos: number; otr: number; gv: number; ga: number; com: number; alqEERR: number; alq: number; ful: Ful; sas: number; llc: number }
+interface MesRaw { m: MesKeyPY; ing: number; cos: number; otr: number; gv: number; ga: number; com: number; alqEERR: number; alq: number; fx?: number; dep?: number; ful: Ful; sas: number; llc: number }
 
 const MESES: MesRaw[] = [
-  { m: "Ene", ing: 683364708, cos: 614096529, otr: 11250769, gv: 29356746, ga: 78611491, com: 907387, alqEERR: 0, alq: 3768000, ful: { ord: 3486, mo: 8165419, alqB: 3014400, ser: 282893, mat: 6494100, inv: 6640000 }, sas: 100000, llc: 0 },
-  { m: "Feb", ing: 818010063, cos: 557400930, otr: 5542470, gv: 25499500, ga: 62295152, com: 1233984, alqEERR: 0, alq: 3768000, ful: { ord: 3574, mo: 8165419, alqB: 3014400, ser: 257973, mat: 4167600, inv: 690000 }, sas: 0, llc: 13408 },
-  { m: "Mar", ing: 805959679, cos: 654888143, otr: 0, gv: 28017711, ga: 65702092, com: 429333, alqEERR: 0, alq: 3768000, ful: { ord: 3618, mo: 8165419, alqB: 3014400, ser: 305435, mat: 3663205 }, sas: 0, llc: 0 },
-  { m: "Abr", ing: 842586699, cos: 701899053, otr: 0, gv: 23438985, ga: 66580635, com: 2285578, alqEERR: 0, alq: 3768000, ful: { ord: 3261, mo: 8165419, alqB: 3014400, ser: 284316, mat: 3286240 }, sas: 300000, llc: 0 },
-  { m: "May", ing: 933992531, cos: 737050723, otr: 0, gv: 28731526, ga: 86763268, com: 878280, alqEERR: 0, alq: 3768000, ful: { ord: 4126, mo: 8165419, alqB: 3014400, ser: 1092465, mat: 5505375 }, sas: 0, llc: 0 },
-  { m: "Jun", ing: 1017306944, cos: 669685873, otr: 2936430, gv: 60527025, ga: 96998739, com: 419548, alqEERR: 13458065, alq: 3768000, ful: { ord: 3079, mo: 8165419, alqB: 3014400, ser: 1894156, mat: 5057335 }, sas: 0, llc: 0 },
-  { m: "Jul", ing: 944700723, cos: 731993333, otr: 37059992, gv: 29362069, ga: 95724547, com: 1944960, alqEERR: 0, alq: 7536000, ful: { ord: 4075, mo: 10457151, alqB: 6028800, ser: 278115, mat: 8388400, inv: 20734102 }, sas: 90566, llc: 4216 },
-  { m: "Ago", ing: 1052575528, cos: 793270003, otr: 15766468, gv: 36193357, ga: 86464944, com: 2329163, alqEERR: 0, alq: 7536000, ful: { ord: 4561, mo: 10075529, alqB: 6028800, ser: 569597, mat: 7702835 }, sas: 110489, llc: 18042 },
+  { m: "Ene", ing: 683364708, cos: 614096529, otr: 11250769, gv: 29356746, ga: 78611491, com: 907387, alqEERR: 0, alq: 0, ful: { ord: 3486, mo: 7222345, alqB: 2411520, ser: 1398969, mat: 7392440, inv: 6280000 }, sas: 100000, llc: 0 },
+  { m: "Feb", ing: 818010063, cos: 557400930, otr: 5542470, gv: 25499500, ga: 62295152, com: 1233984, alqEERR: 0, alq: 0, ful: { ord: 3574, mo: 7222345, alqB: 2411520, ser: 1199083, mat: 3051000, inv: 690000 }, sas: 0, llc: 13408 },
+  { m: "Mar", ing: 805959679, cos: 654888143, otr: 0, gv: 28017711, ga: 65702092, com: 429333, alqEERR: 0, alq: 0, ful: { ord: 3618, mo: 7446204, alqB: 2411520, ser: 1407914, mat: 4192000 }, sas: 0, llc: 0 },
+  { m: "Abr", ing: 842586699, cos: 701899053, otr: 0, gv: 23438985, ga: 66580635, com: 2285578, alqEERR: 0, alq: 0, ful: { ord: 3261, mo: 7446204, alqB: 2411520, ser: 1314987, mat: 2456200 }, sas: 300000, llc: 0 },
+  { m: "May", ing: 933992531, cos: 737050723, otr: 0, gv: 28731526, ga: 86763268, com: 878280, alqEERR: 0, alq: 0, ful: { ord: 4126, mo: 7446204, alqB: 2411520, ser: 1857947, mat: 4784400 }, sas: 0, llc: 0 },
+  { m: "Jun", ing: 1017306944, cos: 669685873, otr: 2936430, gv: 60527025, ga: 83540674, com: 419548, alqEERR: 0, alq: 13458065, ful: { ord: 3079, mo: 7446204, alqB: 2411520, ser: 2221786, mat: 3722460 }, sas: 0, llc: 0 },
+  { m: "Jul", ing: 944700723, cos: 731993333, otr: 37059992, gv: 29362069, ga: 95724547, com: 1944960, alqEERR: 0, alq: 0, ful: { ord: 4075, mo: 9748087, alqB: 4823040, ser: 1717206, mat: 7810050, inv: 19729102 }, sas: 90566, llc: 4216 },
+  { m: "Ago", ing: 1052575528, cos: 793270003, otr: 15766468, gv: 36193357, ga: 86464944, com: 2329163, alqEERR: 0, alq: 0, ful: { ord: 4561, mo: 9393461, alqB: 4823040, ser: 2530817, mat: 5963780, inv: 1121660 }, sas: 110489, llc: 18042 },
+  { m: "Sep", ing: 1281531637, cos: 931348632, otr: 12140856, gv: 82727162, ga: 143730157, com: 3011385, alqEERR: 0, alq: 19660549, ful: { ord: 6320, mo: 9984504, alqB: 4823040, ser: 1965920, mat: 7416500, inv: 58185002 }, sas: 120418, llc: 92103 },
+  { m: "Oct", ing: 1372899229, cos: 1147309229, otr: 22157464, gv: 55964667, ga: 53176646, com: 2300589, alqEERR: 0, alq: 0, fx: -97318120, dep: 2690343, ful: { ord: 6071, mo: 12686562, alqB: 4823040, ser: 3754581, mat: 10298900, inv: 6860000 }, sas: 87500, llc: 0 },
 ];
 
 // Mes preliminar (todavía sin estado de resultados): gastos vienen en un solo total.
 // Poner null cuando llegue el cierre y pasar el mes a MESES.
-const PRELIM: { m: MesKeyPY; ing: number; cos: number; otr: number; gastos: number; com: number; alq: number; ful: Ful; sas: number; llc: number } | null = {
-  m: "Sep", ing: 1329999190, cos: 1023058009, otr: 0, gastos: 157031283, com: 0, alq: 7536000,
-  ful: { ord: null, mo: 7446204, alqB: 6028800, ser: 58769975, mat: 3278250 }, sas: 84718, llc: 92103,
-};
+const PRELIM: { m: MesKeyPY; ing: number; cos: number; otr: number; gastos: number; com: number; alq: number; ful: Ful; sas: number; llc: number } | null = null;
 
 // Balance del último cierre
 const BAL = {
-  fecha: "31/08/2026", activo: 8359587487, pasivo: 7120835148, patrimonio: 1238752339,
-  actCorr: 8322553853, pasCorr: 7120835148, aex: 1847477130, deudaSAS: 4298774922,
+  fecha: "31/10/2026", activo: 8875003808, pasivo: 7481444090, patrimonio: 1393559718,
+  actCorr: 8821498243, pasCorr: 7481444090, aex: 1260157104, deudaSAS: 3561567321,
+  p2p: 285811524, p2pFecha: "12/10/2026",
 };
 const TARIFA_FUL = 5000;
 const PCT_LLC = 0.25;
 
-const NOM: Record<MesKeyPY, string> = { Ene: "Enero", Feb: "Febrero", Mar: "Marzo", Abr: "Abril", May: "Mayo", Jun: "Junio", Jul: "Julio", Ago: "Agosto", Sep: "Septiembre" };
-const FILTER_TO_MES: Partial<Record<string, MesKeyPY>> = { enero: "Ene", febrero: "Feb", marzo: "Mar", abril: "Abr", mayo: "May", junio: "Jun", julio: "Jul", agosto: "Ago", septiembre: "Sep" };
+const NOM: Record<MesKeyPY, string> = { Ene: "Enero", Feb: "Febrero", Mar: "Marzo", Abr: "Abril", May: "Mayo", Jun: "Junio", Jul: "Julio", Ago: "Agosto", Sep: "Septiembre", Oct: "Octubre", Nov: "Noviembre", Dic: "Diciembre" };
+const FILTER_TO_MES: Partial<Record<string, MesKeyPY>> = { enero: "Ene", febrero: "Feb", marzo: "Mar", abril: "Abr", mayo: "May", junio: "Jun", julio: "Jul", agosto: "Ago", septiembre: "Sep", octubre: "Oct", noviembre: "Nov", diciembre: "Dic" };
 const QUARTERS = [
   { key: "Q1", label: "Q1 (Ene–Mar)", meses: ["Ene", "Feb", "Mar"] as MesKeyPY[] },
   { key: "Q2", label: "Q2 (Abr–Jun)", meses: ["Abr", "May", "Jun"] as MesKeyPY[] },
   { key: "Q3", label: "Q3 (Jul–Sep)", meses: ["Jul", "Ago", "Sep"] as MesKeyPY[] },
+  { key: "Q4", label: "Q4 (Oct–Dic)", meses: ["Oct", "Nov", "Dic"] as MesKeyPY[] },
 ];
 
 // ─── CÁLCULOS ─────────────────────────────────────────────────────
 // gas = gastos operativos (ventas + administración, con el alquiler del contrato en vez del registrado)
 // eb  = EBITDA = margen bruto − gastos operativos sin comisiones bancarias
-// net = ganancia neta = margen bruto + otros ingresos − gastos operativos
+// fin = diferencia de cambio − depreciaciones (debajo del EBITDA)
+// net = ganancia neta = margen bruto + otros ingresos − gastos operativos + fin
 interface Calc {
   m: string; prelim: boolean; nMeses: number;
   ing: number; cos: number; gm: number; otr: number; gv: number | null; gaNeta: number | null; com: number; alq: number;
-  gas: number; eb: number; net: number; egr: number; ingT: number;
+  gas: number; eb: number; fin: number; net: number; egr: number; ingT: number;
   ord: number | null; mo: number; alqB: number; ser: number; mat: number; inv: number; fc: number; fi: number | null; fr: number | null;
   ut: number; sas: number; llc: number;
 }
@@ -99,10 +103,11 @@ function calcMes(x: MesRaw): Calc {
   const gas = x.gv + x.ga - x.alqEERR + x.alq;
   const fc = x.ful.mo + x.ful.alqB + x.ful.ser + x.ful.mat;
   const fi = (x.ful.ord ?? 0) * TARIFA_FUL;
+  const fin = (x.fx ?? 0) - (x.dep ?? 0);
   return {
     m: x.m, prelim: false, nMeses: 1,
     ing: x.ing, cos: x.cos, gm, otr: x.otr, gv: x.gv, gaNeta: gas - x.gv - x.com, com: x.com, alq: x.alq,
-    gas, eb: gm - (gas - x.com), net: gm + x.otr - gas, egr: x.cos + gas, ingT: x.ing + x.otr,
+    gas, eb: gm - (gas - x.com), fin, net: gm + x.otr - gas + fin, egr: x.cos + gas - fin, ingT: x.ing + x.otr,
     ord: x.ful.ord, mo: x.ful.mo, alqB: x.ful.alqB, ser: x.ful.ser, mat: x.ful.mat, inv: x.ful.inv ?? 0, fc, fi, fr: fi - fc,
     ut: gm * PCT_LLC, sas: x.sas, llc: x.llc,
   };
@@ -117,7 +122,7 @@ function calcPrelim(x: NonNullable<typeof PRELIM>): Calc {
   return {
     m: x.m, prelim: true, nMeses: 1,
     ing, cos: x.cos, gm, otr: x.otr, gv: null, gaNeta: null, com: x.com, alq: x.alq,
-    gas, eb: gm - (gas - x.com), net: gm + x.otr - gas, egr: x.cos + gas, ingT: ing + x.otr,
+    gas, eb: gm - (gas - x.com), fin: 0, net: gm + x.otr - gas, egr: x.cos + gas, ingT: ing + x.otr,
     ord: x.ful.ord, mo: x.ful.mo, alqB: x.ful.alqB, ser: x.ful.ser, mat: x.ful.mat, inv: 0, fc, fi, fr: fi !== null ? fi - fc : null,
     ut: gm * PCT_LLC, sas: x.sas, llc: x.llc,
   };
@@ -130,7 +135,7 @@ function sumCalc(label: string, rows: Calc[]): Calc {
     m: label, prelim: rows.some((r) => r.prelim), nMeses: rows.length,
     ing: s("ing"), cos: s("cos"), gm: s("gm"), otr: s("otr"),
     gv: anyNull("gv") ? null : s("gv"), gaNeta: anyNull("gaNeta") ? null : s("gaNeta"), com: s("com"), alq: s("alq"),
-    gas: s("gas"), eb: s("eb"), net: s("net"), egr: s("egr"), ingT: s("ingT"),
+    gas: s("gas"), eb: s("eb"), fin: s("fin"), net: s("net"), egr: s("egr"), ingT: s("ingT"),
     ord: anyNull("ord") ? null : s("ord"), mo: s("mo"), alqB: s("alqB"), ser: s("ser"), mat: s("mat"), inv: s("inv"), fc: s("fc"),
     fi: anyNull("fi") ? null : s("fi"), fr: anyNull("fr") ? null : s("fr"),
     ut: s("ut"), sas: s("sas"), llc: s("llc"),
@@ -249,6 +254,7 @@ function TablaEERR({ cols, highlightLast }: { cols: Calc[]; highlightLast?: bool
     { label: "EBITDA", get: (c) => fN(c.eb), kind: "sub", neg: (c) => c.eb < 0 },
     { label: "% EBITDA", get: (c) => pct(safeDiv(c.eb, c.ing)), kind: "pct" },
     { label: "Otros ingresos", get: (c) => fN(c.otr) },
+    { label: "Dif. de cambio y depreciación", get: (c) => fN(c.fin), neg: (c) => c.fin < 0 },
     { label: "Ganancia neta", get: (c) => fN(c.net), kind: "tot", neg: (c) => c.net < 0 },
     { label: "% margen neto", get: (c) => pct(safeDiv(c.net, c.ing)), kind: "pct" },
   ];
@@ -374,9 +380,9 @@ function MesView({ mes, setMes }: { mes: MesKeyPY; setMes: (m: MesKeyPY) => void
   const items = [...R.map((r) => ({ key: r.m as MesKeyPY, label: NOM[r.m as MesKeyPY] })), ...(P ? [{ key: P.m as MesKeyPY, label: `${NOM[P.m as MesKeyPY]} (prelim.)`, prelim: true }] : [])];
   const ful = [
     { l: "Mano de obra", v: c.mo, color: C.orange },
-    { l: "Alquiler bodega", v: c.alqB, color: C.amber },
-    { l: "Materiales de embalaje", v: c.mat, color: C.gray },
-    { l: "Servicios y otros", v: c.ser, color: C.grayLt },
+    { l: "Alquiler bodega (80%)", v: c.alqB, color: C.amber },
+    { l: "Insumos y servicios", v: c.mat, color: C.gray },
+    { l: "Servicios bodega (80%) y caja chica", v: c.ser, color: C.grayLt },
   ];
   return (
     <div className="space-y-4">
@@ -432,7 +438,7 @@ function MesView({ mes, setMes }: { mes: MesKeyPY; setMes: (m: MesKeyPY) => void
               <span className="t-muted">Costo total{c.ord ? ` · Gs ${fN(c.fc / c.ord)} por entregado` : ""}</span>
               <span className="font-mono font-semibold t-primary">{gs(c.fc)}</span>
             </div>
-            {c.inv > 0 && <p className="text-[11px] t-muted">+ Inversión en bodega (equipos, una sola vez): {gs(c.inv)}</p>}
+            {c.inv > 0 && <p className="text-[11px] t-muted">+ Fuera del costo (inversiones, extraordinarios o deuda anterior): {gs(c.inv)}</p>}
           </div>
         </div>
         <div className="glass-card p-4">
@@ -591,9 +597,9 @@ function FulfillmentView() {
   const chart = R.map((r) => ({ mes: r.m, Resultado: Math.round((r.fr ?? 0) / 1e6) }));
   const comp = [
     { l: "Mano de obra", v: TOT.mo, color: C.orange },
-    { l: "Alquiler bodega", v: TOT.alqB, color: C.amber },
-    { l: "Materiales de embalaje", v: TOT.mat, color: C.gray },
-    { l: "Servicios y otros", v: TOT.ser, color: C.grayLt },
+    { l: "Alquiler bodega (80%)", v: TOT.alqB, color: C.amber },
+    { l: "Insumos y servicios", v: TOT.mat, color: C.gray },
+    { l: "Servicios bodega (80%) y caja chica", v: TOT.ser, color: C.grayLt },
   ];
   const ord = TOT.ord ?? 0;
   return (
@@ -603,7 +609,7 @@ function FulfillmentView() {
         <Kpi label="💰 Ingresos" value={gsM(TOT.fi ?? 0)} sub={`Gs ${fN(TARIFA_FUL)} por entregado`} tone="info" />
         <Kpi label={(TOT.fr ?? 0) < 0 ? "📉 Resultado" : "📈 Resultado"} value={gsM(TOT.fr ?? 0)} sub={`${pct(safeDiv(TOT.fr ?? 0, TOT.fi ?? 0))} sobre ingresos`} tone={(TOT.fr ?? 0) < 0 ? "dn" : "up"} />
         <Kpi label="⚖️ Costo por entregado" value={`Gs ${fN(safeDiv(TOT.fc, ord))}`} sub={`Tarifa Gs ${fN(TARIFA_FUL)}`} tone="warn" />
-        <Kpi label="🛠️ Inversiones en bodega" value={gsM(TOT.inv)} sub="Equipos y mobiliario, fuera del costo" tone="info" />
+        <Kpi label="🛠️ Fuera del costo" value={gsM(TOT.inv)} sub="Inversiones, extraordinarios y deuda 2025" tone="info" />
       </div>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div className="glass-card p-4">
@@ -640,7 +646,7 @@ function FulfillmentView() {
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-gray-700">
-              {["Mes", "Entregados", "Ingreso", "Mano de obra", "Alquiler", "Materiales", "Servicios y otros", "Costo total", "Resultado", "Inversión bodega"].map((h, i) => (
+              {["Mes", "Entregados", "Ingreso", "Mano de obra", "Alquiler 80%", "Insumos y servicios", "Servicios 80% y caja chica", "Costo total", "Resultado", "Fuera del costo"].map((h, i) => (
                 <th key={h} className={`py-2 px-3 text-[11px] t-muted whitespace-nowrap ${i === 0 ? "text-left" : "text-right"}`}>{h}</th>
               ))}
             </tr>
@@ -673,8 +679,9 @@ function SaldosView() {
   const chart = all.map((r) => ({ mes: r.prelim ? `${r.m}*` : r.m, "Dropi S.A.S.": r.sas, "Dropi LLC": r.llc }));
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
         <Kpi label="AEX nos debe" value={gs(BAL.aex)} sub={`Recaudo pendiente de cobro al ${BAL.fecha}`} tone="up" />
+        <Kpi label="Punto a Punto nos debe" value={gs(BAL.p2p)} sub={`Pendiente de pago al ${BAL.p2pFecha}`} tone="up" />
         <Kpi label="Deuda con Dropi S.A.S. (retiros de saldo)" value={gs(BAL.deudaSAS)} sub={`Transferido en 2026: ${usd(sasT)}`} tone="dn" />
         <Kpi label="Utilidad Dropi LLC (25%)" value={gs(utTot)} sub={`Transferido en 2026: ${usd(llcT)}`} tone="warn" />
       </div>
