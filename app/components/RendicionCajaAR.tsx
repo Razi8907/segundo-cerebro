@@ -163,12 +163,54 @@ export default function RendicionCajaAR({ rendiciones, mesKeys, periodoLabel, ca
           <DetalleTabla titulo="Gastos fijos" color={BLUE} movs={agg.movs.filter((m) => m.tipo === "fijo")} total={agg.total} conMes={cargados.length > 1} />
           <DetalleTabla titulo="Gastos variables / extraordinarios" color={ORANGE} movs={agg.movs.filter((m) => m.tipo === "variable")} total={agg.total} conMes={cargados.length > 1} />
 
+          {cargados.filter((m) => rendiciones[m]!.flujoUsdt).map((m) => <FlujoUsdtCard key={m} mes={m} f={rendiciones[m]!.flujoUsdt!} />)}
+
           <p className="text-[11px] t-muted leading-relaxed">
             <b>Criterio de registro de sueldos:</b> los sueldos se abonan el último día hábil del mes y se registran como gasto del mes siguiente,
             para mantener un criterio parejo mes a mes (evita duplicar sueldos en el mes de transición).
           </p>
         </>
       )}
+    </div>
+  );
+}
+
+// Flujo informativo ARS → USDT (Fixy → Siliqua → wallet MIWA). No afecta egresos ni saldos.
+function FlujoUsdtCard({ mes, f }: { mes: MesKey; f: NonNullable<RendicionCaja["flujoUsdt"]> }) {
+  const n2 = (v: number | null) => (v === null ? "—" : v.toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+  const fecha = (s: string) => { const m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? `${m[3]}/${m[2]}/${m[1]}` : s; };
+  return (
+    <div className="glass-card p-5 space-y-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h4 className="text-sm font-semibold t-primary">Flujo ARS → USDT — {MES_LABELS[mes]}</h4>
+        <span className="text-[11px] t-muted">Recaudo de Fixy en efectivo → Siliqua → wallet MIWA (Colombia) · informativo</span>
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <Mini label="ARS entregados" value={ars(f.totalArs)} />
+        <Mini label="Comisión Siliqua" value={`USD ${n2(f.totalComisionUsd)}`} />
+        <Mini label="USDT enviados a MIWA" value={n2(f.totalUsdt)} />
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full text-xs">
+          <thead><tr className="border-b border-gray-700 t-muted text-[10px] uppercase tracking-wider">
+            <th className="text-left py-2 px-3">Fecha</th><th className="text-right py-2 px-3">ARS entregado</th><th className="text-right py-2 px-3">Cotización</th><th className="text-right py-2 px-3">Comisión (USD)</th><th className="text-right py-2 px-3">USDT a MIWA</th><th className="text-right py-2 px-3">Cot. efectiva</th>
+          </tr></thead>
+          <tbody>
+            {f.filas.map((x, i) => (
+              <tr key={i} className="border-b border-gray-800/50">
+                <td className="py-1.5 px-3 t-secondary">{fecha(x.fecha)}</td><td className="py-1.5 px-3 text-right font-mono">{ars(x.ars)}</td>
+                <td className="py-1.5 px-3 text-right font-mono">{x.cotizacion ?? "—"}</td><td className="py-1.5 px-3 text-right font-mono">{n2(x.comisionUsd)}</td>
+                <td className="py-1.5 px-3 text-right font-mono font-semibold">{n2(x.usdt)}</td><td className="py-1.5 px-3 text-right font-mono t-muted">{x.usdt ? n2(x.ars / x.usdt) : "—"}</td>
+              </tr>
+            ))}
+            <tr className="font-semibold" style={{ background: "rgba(232,84,10,0.10)" }}>
+              <td className="py-2 px-3">Total</td><td className="py-2 px-3 text-right font-mono">{ars(f.totalArs)}</td><td /><td className="py-2 px-3 text-right font-mono">{n2(f.totalComisionUsd)}</td>
+              <td className="py-2 px-3 text-right font-mono">{n2(f.totalUsdt)}</td><td className="py-2 px-3 text-right font-mono t-muted">{f.totalUsdt ? n2(f.totalArs / f.totalUsdt) : "—"}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      {f.nota && <p className="text-[11px] t-muted leading-relaxed">{f.nota}</p>}
     </div>
   );
 }

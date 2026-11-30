@@ -25,7 +25,8 @@ export interface CajaHoy {
   fixyConfirmado: number;
   fixyPendienteEst: number;
   urbanoPendiente?: number;  // saldo informado por Urbano, sin conciliar
-  fechaCorte?: string;       // "2026-09-30" — fecha de los saldos
+  fechaCorte?: string;       // "2026-09-30" — fecha de los saldos de banco y efectivo
+  fechaCorteLogisticas?: string; // fecha de los saldos de Fixy y Urbano (si es distinta)
   banco?: string;            // nombre del banco ("Galicia")
 }
 
@@ -124,12 +125,23 @@ export interface RendicionMovimiento {
   nota?: string;
 }
 
+// Flujo informativo ARS → USDT: recaudo en efectivo de Fixy convertido por Siliqua y enviado a
+// la wallet MIWA (Colombia). No pasa por banco ni caja de Dropi Argentina.
+export interface FlujoUsdt {
+  filas: { fecha: string; ars: number; cotizacion: number | null; comisionUsd: number | null; usdt: number }[];
+  totalArs: number;
+  totalComisionUsd: number;
+  totalUsdt: number;
+  nota?: string;
+}
+
 export interface RendicionCaja {
   saldoInicial: { efectivo: number; banco: number };
   saldoFinal: { efectivo: number; banco: number };
   fondosRecibidos: number;
   banco: string;             // nombre de la cuenta ("Cta Cte Galicia")
   movimientos: RendicionMovimiento[];
+  flujoUsdt?: FlujoUsdt;
   fuente?: string;           // nombre del archivo
   cargadoEl?: string;        // ISO
 }

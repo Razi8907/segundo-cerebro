@@ -69,6 +69,7 @@ function derived(input: FinanzasARData) {
   const cajaLiquida = input.caja.bbva + input.caja.efectivo;
   const bancoNombre = input.caja.banco ? `Banco ${input.caja.banco}` : "Banco";
   const corte = input.caja.fechaCorte ? input.caja.fechaCorte.split("-").reverse().slice(0, 2).join("/") : "hoy";
+  const corteLog = input.caja.fechaCorteLogisticas ? input.caja.fechaCorteLogisticas.split("-").reverse().slice(0, 2).join("/") : corte;
   const urbanoPendiente = input.caja.urbanoPendiente ?? 0;
   const monthsCount = Math.max(monthly.length, 1);
   const burnMensualPromedio = totales.totalGastos / monthsCount;
@@ -103,6 +104,7 @@ function derived(input: FinanzasARData) {
     bancoNombre,
     corte,
     urbanoPendiente,
+    corteLog,
     deuda: input.deuda,
     salarioRazielAr: input.salarioRazielAr,
     gastosBreakdownYtd: input.gastosBreakdownYtd,
@@ -244,7 +246,7 @@ function SaludView({ d }: { d: ReturnType<typeof derived> }) {
         <KpiCard
           label="Cobranza pendiente Fixy"
           value={fmtArs(d.caja.fixyConfirmado)}
-          sub={`Confirmado al ${d.corte} · + ${fmtArs(d.caja.fixyPendienteEst)} en proceso · Urbano ${fmtArs(d.urbanoPendiente)} sin conciliar`}
+          sub={`Confirmado al ${d.corteLog} · + ${fmtArs(d.caja.fixyPendienteEst)} en proceso · Urbano ${fmtArs(d.urbanoPendiente)} sin conciliar`}
           tone="amber"
         />
       </div>
@@ -373,8 +375,8 @@ function CajaView({ d }: { d: ReturnType<typeof derived> }) {
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
         <KpiCard label={d.bancoNombre} value={fmtArs(d.caja.bbva)} sub={`Saldo al ${d.corte}`} tone="green" />
         <KpiCard label="Caja Efectivo" value={fmtArs(d.caja.efectivo)} sub={`Saldo al ${d.corte}`} tone="orange" />
-        <KpiCard label="Retenido Fixy (conf.)" value={fmtArs(d.caja.fixyConfirmado)} sub={`Al ${d.corte} · + ${fmtArs(d.caja.fixyPendienteEst)} en proceso`} tone="amber" />
-        <KpiCard label="Urbano pendiente" value={fmtArs(d.urbanoPendiente)} sub="Sin conciliar (cifra informada por Urbano)" tone="amber" />
+        <KpiCard label="Retenido Fixy (conf.)" value={fmtArs(d.caja.fixyConfirmado)} sub={`Al ${d.corteLog} · + ${fmtArs(d.caja.fixyPendienteEst)} en proceso`} tone="amber" />
+        <KpiCard label="Urbano pendiente" value={fmtArs(d.urbanoPendiente)} sub={`Al ${d.corteLog} · sin conciliar (cifra informada por Urbano)`} tone="amber" />
         <KpiCard label="Burn neto promedio" value={fmtArs(d.burnNeto)} sub="Egresos − Ingresos / mes" tone="red" />
       </div>
 

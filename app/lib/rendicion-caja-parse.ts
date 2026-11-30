@@ -9,7 +9,7 @@
 // ═══════════════════════════════════════════════════════════════════
 
 import * as XLSX from "xlsx";
-import type { MesKey, RendicionCaja, RendicionMovimiento } from "./finanzas-ar-types";
+import type { FlujoUsdt, MesKey, RendicionCaja, RendicionMovimiento } from "./finanzas-ar-types";
 
 type Row = unknown[];
 
@@ -23,7 +23,16 @@ const MESES_ES: Record<string, MesKey> = {
 const FIJO_RE = /sueldo|alquiler|vi[aá]tico|cochera|tusfacturas|cargas sociales|ingresos brutos|aut[oó]nomos|honorarios|membres[ií]a|fulfillment|simplifica/i;
 const VARIABLE_RE = /recarga|bonificaci|tr[aá]mite|ley 25413/i;
 
-export function clasificarTipo(concepto: string): "fijo" | "variable" {
+// Clasificación de la Gerencia Administrativa por grupo (rendición de octubre en adelante):
+// fijos = sueldos, Raziel base, impuestos, fulfillment, alquiler de oficina, contable/jurídico,
+// membresías, administración de facturación y telefonía. El resto es variable / extraordinario.
+const FIJO_GRUPO_RE = /^(sueldos|raziel \(base|impuestos|fulfillment|oficina - alquiler|contable|membresias|administracion facturacion|claro)/;
+const VARIABLE_GRUPO_RE = /^(viajes|bonificaciones|caja chica|evento|seguros|comisiones banco|marketing|otros)/;
+
+export function clasificarTipo(concepto: string, grupo?: string): "fijo" | "variable" {
+  const g = norm(grupo);
+  if (g && FIJO_GRUPO_RE.test(g)) return "fijo";
+  if (g && VARIABLE_GRUPO_RE.test(g)) return "variable";
   if (VARIABLE_RE.test(concepto)) return "variable";
   return FIJO_RE.test(concepto) ? "fijo" : "variable";
 }
@@ -145,7 +154,7 @@ export function parseRendicionCaja(buf: ArrayBuffer, fileName?: string): Rendici
         monto: round2(monto),
         origen,
         grupo,
-        tipo: clasificarTipo(c0),
+        tipo: clasificarTipo(c0, grupo),
         nota: m?.nota,
       });
     }
@@ -155,11 +164,39 @@ export function parseRendicionCaja(buf: ArrayBuffer, fileName?: string): Rendici
   if (movimientos.length === 0) {
     for (const [origen, lista] of [["efectivo", cuentaEf], ["banco", cuentaBa]] as const) {
       for (const c of lista) {
-        movimientos.push({ fecha: c.fecha, concepto: c.concepto, monto: c.monto, origen, grupo: (c.categoria || "OTROS").toUpperCase(), tipo: clasificarTipo(c.concepto), nota: c.nota });
+        movimientos.push({ fecha: c.fecha, concepto: c.concepto, monto: c.monto, origen, grupo: (c.categoria || "OTROS").toUpperCase(), tipo: clasificarTipo(c.concepto, c.categoria), nota: c.nota });
       }
     }
   }
   if (movimientos.length === 0) throw new Error("El archivo no tiene egresos para cargar.");
+
+  // Hoja "Flujo USDT" (informativa): ARS entregados a Siliqua → USDT a la wallet MIWA
+  let flujoUsdt: FlujoUsdt | undefined;
+  const usdtRows = sheet(/usdt/);
+  if (usdtRows) {
+    const hi = usdtRows.findIndex((r) => norm(r[0]) === "fecha" && r.some((c) => /usdt/.test(norm(c))));
+    if (hi >= 0) {
+      const filas: FlujoUsdt["filas"] = [];
+      let nota: string | undefined;
+      for (const r of usdtRows.slice(hi + 1)) {
+        const c0 = norm(r[0]);
+        if (c0.startsWith("nota")) { nota = String(r[0]).replace(/^nota:?\s*/i, "").trim(); continue; }
+        if (!c0 || c0.startsWith("total")) continue;
+        const ars = toNum(r[1]), usdt = toNum(r[4]);
+        if (ars === null || usdt === null) continue;
+        const dm = String(r[0]).match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+        const f = toIsoDate(r[0]) ?? (dm ? `${dm[3]}-${dm[2].padStart(2, "0")}-${dm[1].padStart(2, "0")}` : String(r[0]).trim());
+        filas.push({ fecha: f, ars: round2(ars), cotizacion: toNum(r[2]), comisionUsd: toNum(r[3]), usdt: round2(usdt) });
+      }
+      if (filas.length) flujoUsdt = {
+        filas,
+        totalArs: round2(filas.reduce((s, x) => s + x.ars, 0)),
+        totalComisionUsd: round2(filas.reduce((s, x) => s + (x.comisionUsd ?? 0), 0)),
+        totalUsdt: round2(filas.reduce((s, x) => s + x.usdt, 0)),
+        nota,
+      };
+    }
+  }
 
   return {
     mes,
@@ -170,6 +207,7 @@ export function parseRendicionCaja(buf: ArrayBuffer, fileName?: string): Rendici
       fondosRecibidos: fondos,
       banco: bancoName.replace(/banco\s*/i, "").trim() || "Banco",
       movimientos,
+      ...(flujoUsdt ? { flujoUsdt } : {}),
       fuente: fileName,
       cargadoEl: new Date().toISOString(),
     },
