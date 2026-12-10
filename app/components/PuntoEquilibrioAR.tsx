@@ -135,9 +135,11 @@ function buildPuntoEquilibrio(api: PeApi | null, rendiciones: Partial<Record<Mes
     const r = rendiciones[m];
     let opexTotal: number | null = null, opexFijos: number | null = null, opexFuente = "", opexEstimado = false;
     if (r) {
-      opexTotal = r.movimientos.reduce((s, x) => s + x.monto, 0);
-      opexFijos = r.movimientos.filter((x) => x.tipo === "fijo").reduce((s, x) => s + x.monto, 0);
-      opexFuente = "Rendición de caja";
+      // Sin los sueldos del mes anterior trasladados (cambio de cronograma): gasto propio del mes
+      const tr = r.trasladoMesAnterior ?? 0;
+      opexTotal = r.movimientos.reduce((s, x) => s + x.monto, 0) - tr;
+      opexFijos = r.movimientos.filter((x) => x.tipo === "fijo").reduce((s, x) => s + x.monto, 0) - tr;
+      opexFuente = tr ? "Rendición de caja (sin sueldos del mes anterior trasladados)" : "Rendición de caja";
     } else if (OPEX_HIST[m]) {
       opexTotal = OPEX_HIST[m]!.total;
       opexFijos = OPEX_HIST[m]!.fijos;

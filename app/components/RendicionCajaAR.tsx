@@ -91,6 +91,18 @@ export default function RendicionCajaAR({ rendiciones, mesKeys, periodoLabel, ca
             <SaldoCard titulo="Saldo final" total={agg.fin.efectivo + agg.fin.banco} efectivo={agg.fin.efectivo} banco={agg.fin.banco} bancoLabel={agg.banco} color={BLUE} />
           </div>
 
+          {cargados.filter((m) => rendiciones[m]!.trasladoMesAnterior).map((m) => {
+            const r = rendiciones[m]!;
+            const tot = r.movimientos.reduce((x, y) => x + y.monto, 0);
+            return (
+              <div key={`tr-${m}`} className="rounded-xl p-4 text-xs leading-relaxed" style={{ background: "rgba(234,179,8,0.10)", border: "1px solid rgba(234,179,8,0.35)" }}>
+                <b className="t-primary">⚠ {MES_LABELS[m]}: incluye {ars(r.trasladoMesAnterior!)} de sueldos del mes anterior</b>
+                <span className="t-secondary"> (pagados antes y trasladados a esta rendición por el cambio de cronograma de pago). Gasto propio del mes: <b>{ars(tot - r.trasladoMesAnterior!)}</b>. En el punto de equilibrio se usa el gasto propio.</span>
+                {r.nota && <span className="t-muted"> {r.nota}</span>}
+              </div>
+            );
+          })}
+
           {/* Fijos vs variables */}
           <div className="glass-card p-5 space-y-4">
             <h4 className="text-sm font-semibold t-primary">Composición del gasto — fijos vs. variables / extraordinarios</h4>

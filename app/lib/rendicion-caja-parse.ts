@@ -26,8 +26,14 @@ const VARIABLE_RE = /recarga|bonificaci|tr[aá]mite|ley 25413/i;
 // Clasificación de la Gerencia Administrativa por grupo (rendición de octubre en adelante):
 // fijos = sueldos, Raziel base, impuestos, fulfillment, alquiler de oficina, contable/jurídico,
 // membresías, administración de facturación y telefonía. El resto es variable / extraordinario.
-const FIJO_GRUPO_RE = /^(sueldos|raziel \(base|impuestos|fulfillment|oficina - alquiler|contable|membresias|administracion facturacion|claro)/;
-const VARIABLE_GRUPO_RE = /^(viajes|bonificaciones|caja chica|evento|seguros|comisiones banco|marketing|otros)/;
+// Desde noviembre 2026 también salud/prepaga y comisiones bancarias cuentan como fijos.
+const FIJO_GRUPO_RE = /^(sueldos|raziel \(base|impuestos|fulfillment|oficina - alquiler|contable|membresias|administracion facturacion|claro|salud|comisiones banco)/;
+const VARIABLE_GRUPO_RE = /^(viajes|bonificaciones|caja chica|evento|seguros|marketing|fondo comercial|otros)/;
+// Grupos que no son gasto (movimientos entre cuentas propias)
+const NO_GASTO_RE = /no es gasto|entre cuentas propias/;
+// Sueldos agrupados por mes de pago ("SUELDO DE OCTUBRE (PAGADO EL 30/10, INCLUIDO EN ESTA RENDICIÓN …)")
+const SUELDO_MES_RE = /^sueldo de [a-z]+/;
+const TRASLADO_RE = /incluido en esta rendicion|traslad/;
 
 export function clasificarTipo(concepto: string, grupo?: string): "fijo" | "variable" {
   const g = norm(grupo);
@@ -137,6 +143,7 @@ export function parseRendicionCaja(buf: ArrayBuffer, fileName?: string): Rendici
   const start = resumen.findIndex((r) => norm(r[0]).startsWith("detalle de egresos"));
   if (start >= 0) {
     let grupo = "OTROS";
+    let traslado = false;
     for (const r of resumen.slice(start + 1)) {
       const c0 = String(r[0] ?? "").trim();
       const n0 = norm(c0);
@@ -144,18 +151,22 @@ export function parseRendicionCaja(buf: ArrayBuffer, fileName?: string): Rendici
       if (n0.startsWith("total egresos") || n0.startsWith("resumen")) break;
       const origenTxt = norm(r[1]);
       const monto = toNum(r[2]);
-      if (monto === null && !origenTxt) { grupo = c0.toUpperCase(); continue; }
+      if (monto === null && !origenTxt) { grupo = c0.toUpperCase(); traslado = TRASLADO_RE.test(n0); continue; }
       if (monto === null || monto <= 0) continue;
+      if (NO_GASTO_RE.test(norm(grupo))) continue;
       const origen: "efectivo" | "banco" = origenTxt.startsWith("efectivo") ? "efectivo" : "banco";
       const m = matchCuenta(origen, round2(monto));
+      // Sueldos agrupados por mes de pago → mismos grupos que el resto de los meses
+      const g = SUELDO_MES_RE.test(norm(grupo)) ? (/raziel/.test(n0) ? "RAZIEL (BASE RECURRENTE)" : "SUELDOS") : grupo;
+      const esTraslado = traslado && SUELDO_MES_RE.test(norm(grupo));
       movimientos.push({
         fecha: m?.fecha ?? null,
         concepto: c0,
         monto: round2(monto),
         origen,
-        grupo,
-        tipo: clasificarTipo(c0, grupo),
-        nota: m?.nota,
+        grupo: g,
+        tipo: clasificarTipo(c0, g),
+        nota: esTraslado ? ["Sueldo del mes anterior trasladado a esta rendición", m?.nota].filter(Boolean).join(" · ") : m?.nota,
       });
     }
   }
@@ -169,6 +180,8 @@ export function parseRendicionCaja(buf: ArrayBuffer, fileName?: string): Rendici
     }
   }
   if (movimientos.length === 0) throw new Error("El archivo no tiene egresos para cargar.");
+
+  const trasladoMesAnterior = round2(movimientos.filter((x) => x.nota?.startsWith("Sueldo del mes anterior")).reduce((s, x) => s + x.monto, 0));
 
   // Hoja "Flujo USDT" (informativa): ARS entregados a Siliqua → USDT a la wallet MIWA
   let flujoUsdt: FlujoUsdt | undefined;
@@ -208,6 +221,7 @@ export function parseRendicionCaja(buf: ArrayBuffer, fileName?: string): Rendici
       banco: bancoName.replace(/banco\s*/i, "").trim() || "Banco",
       movimientos,
       ...(flujoUsdt ? { flujoUsdt } : {}),
+      ...(trasladoMesAnterior > 0 ? { trasladoMesAnterior } : {}),
       fuente: fileName,
       cargadoEl: new Date().toISOString(),
     },

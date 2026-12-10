@@ -27,6 +27,7 @@ export interface CajaHoy {
   urbanoPendiente?: number;  // saldo informado por Urbano, sin conciliar
   fechaCorte?: string;       // "2026-09-30" — fecha de los saldos de banco y efectivo
   fechaCorteLogisticas?: string; // fecha de los saldos de Fixy y Urbano (si es distinta)
+  fechaCorteUrbano?: string;     // fecha de la última cifra informada por Urbano (si es distinta)
   banco?: string;            // nombre del banco ("Galicia")
 }
 
@@ -142,6 +143,10 @@ export interface RendicionCaja {
   banco: string;             // nombre de la cuenta ("Cta Cte Galicia")
   movimientos: RendicionMovimiento[];
   flujoUsdt?: FlujoUsdt;
+  // Sueldos del mes anterior pagados antes y trasladados a esta rendición (cambio de cronograma).
+  // Se muestran en la rendición pero no se cuentan como gasto propio del mes (punto de equilibrio).
+  trasladoMesAnterior?: number;
+  nota?: string;
   fuente?: string;           // nombre del archivo
   cargadoEl?: string;        // ISO
 }

@@ -672,7 +672,8 @@ function SaldoLogisticasView({ d }: { d: ReturnType<typeof derived> }) {
   const fixyDebe = d.caja.fixyConfirmado;
   const fixyProceso = d.caja.fixyPendienteEst;
   const urbano = d.urbanoPendiente;
-  const total = fixyDebe + fixyProceso + urbano;
+  const total = fixyDebe + urbano; // como el informe: sin las quincenas en proceso (sin factura)
+  const fechaUrb = d.caja.fechaCorteUrbano ? d.caja.fechaCorteUrbano.split("-").reverse().join("/") : null;
   const fixyCobrado = fixyRows.filter((l) => l.estado === "cobrado").reduce((s, l) => s + (l.neto || 0), 0);
   const nFixyDebe = fixyRows.filter((l) => l.estado === "retenido").length;
   const sinCargar = fixyRows.filter((l) => l.estado === "conciliar" && l.neto === null);
@@ -693,18 +694,19 @@ function SaldoLogisticasView({ d }: { d: ReturnType<typeof derived> }) {
   return (
     <div className="space-y-6">
       <div className="glass-card p-5" style={{ borderTop: `4px solid ${C.orange}` }}>
-        <div className="text-[11px] t-muted uppercase tracking-wider">Lo que nos tienen las logísticas · al {d.corte}</div>
+        <div className="text-[11px] t-muted uppercase tracking-wider">Lo que nos tienen las logísticas · Fixy al {d.corteLog}{fechaUrb ? ` · Urbano al ${fechaUrb}` : ""}</div>
         <div className="font-mono text-3xl font-bold mt-1" style={{ color: C.orange }}>{fmtArsExact(total)}</div>
         <div className="text-xs t-secondary mt-1">
-          Fixy {fmtArs(fixyDebe + fixyProceso)} ({fmtPct(total > 0 ? (fixyDebe + fixyProceso) / total : 0)}) + Urbano {fmtArs(urbano)} ({fmtPct(total > 0 ? urbano / total : 0)}).
+          Fixy {fmtArs(fixyDebe)} ({fmtPct(total > 0 ? fixyDebe / total : 0)}) + Urbano {fmtArs(urbano)} ({fmtPct(total > 0 ? urbano / total : 0)}).
+          {fixyProceso > 0 && ` Además hay ${fmtArs(fixyProceso)} de Fixy en proceso (quincenas sin factura), que no se suman.`}
           {" "}Es {total > 0 && d.cajaLiquida > 0 ? `${(total / d.cajaLiquida).toFixed(1)}×` : "—"} la caja líquida ({fmtArs(d.cajaLiquida)}).
         </div>
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <KpiCard label="Fixy — confirmado" value={fmtArs(fixyDebe)} sub={`${nFixyDebe} quincenas pendientes de retiro`} tone="red" />
-        <KpiCard label="Fixy — en proceso" value={fmtArs(fixyProceso)} sub={`Quincena en conciliación${sinCargar.length ? ` · ${sinCargar.length} sin cargar` : ""}`} tone="amber" />
-        <KpiCard label="Urbano — sin conciliar" value={fmtArs(urbano)} sub="Cifra informada por Urbano, falta validar" tone="amber" />
+        <KpiCard label="Fixy — en proceso" value={fmtArs(fixyProceso)} sub={`Neto estimado de quincenas sin factura · no se suma al total${sinCargar.length ? ` · ${sinCargar.length} sin cargar` : ""}`} tone="amber" />
+        <KpiCard label="Urbano — sin conciliar" value={fmtArs(urbano)} sub={`Cifra informada por Urbano${fechaUrb ? ` al ${fechaUrb}` : ""}, falta validar`} tone="amber" />
         <KpiCard label="Fixy — ya cobrado" value={fmtArs(fixyCobrado)} sub={`${fixyRows.filter((l) => l.estado === "cobrado").length} quincenas transferidas`} tone="green" />
       </div>
 
